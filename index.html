@@ -20,24 +20,24 @@
 </head>
 <body>
   <div class="card">
-    <h1>ESP32 BLE Control</h1>
-    <div id="status" class="status">Disconnected</div>
-    <button id="connectBtn" type="button" class="btn">Connect to ESP32</button>
+    <h1> Mimi water hot (๑>؂•̀๑)</h1>
+    <div id="status" class="status">未連接</div>
+    <button id="connectBtn" type="button" class="btn">開始連接</button>
 
     <div class="row">
       <div>
-        <div class="label">GPIO 26</div>
-        <div id="stateA" class="sub">Idle (75ms pulse)</div>
+        <div class="label">+1°C</div>
+        <div id="stateA" class="sub">ᕙ(  •̀ ᗜ •́  )ᕗ</div>
       </div>
-      <button id="pulseA" type="button" class="btn" style="width:auto;margin:0;padding:10px 16px;" disabled>Press</button>
+      <button id="pulseA" type="button" class="btn" style="width:auto;margin:0;padding:10px 16px;" disabled>押</button>
     </div>
 
     <div class="row">
       <div>
-        <div class="label">GPIO 27</div>
-        <div id="stateB" class="sub">Idle (75ms pulse)</div>
+        <div class="label">-1°C</div>
+        <div id="stateB" class="sub">ᗜ⩊ᗜ</div>
       </div>
-      <button id="pulseB" type="button" class="btn" style="width:auto;margin:0;padding:10px 16px;" disabled>Press</button>
+      <button id="pulseB" type="button" class="btn" style="width:auto;margin:0;padding:10px 16px;" disabled>押</button>
     </div>
   </div>
 
@@ -61,14 +61,14 @@
 
     function setConnected(connected) {
       isConnected = connected;
-      statusEl.textContent = connected ? "Connected to ESP32-BLE-GPIO" : "Disconnected";
-      connectBtn.textContent = connected ? "Disconnect" : "Connect to ESP32";
+      statusEl.textContent = connected ? "已尿尿" : "連接斷開";
+      connectBtn.textContent = connected ? "連接斷開" : "開始連接";
       pulseA.disabled = !connected;
       pulseB.disabled = !connected;
       if (!connected) {
         rxChar = null;
-        stateA.textContent = "Idle (75ms pulse)";
-        stateB.textContent = "Idle (75ms pulse)";
+        stateA.textContent = "ᕙ(  •̀ ᗜ •́  )ᕗ";
+        stateB.textContent = "ᗜ⩊ᗜ";
       }
     }
 
