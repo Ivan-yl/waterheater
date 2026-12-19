@@ -68,7 +68,7 @@
       if (!connected) {
         rxChar = null;
         stateA.textContent = "ᕙ(  •̀ ᗜ •́  )ᕗ";
-        stateB.textContent = "ᗜ⩊ᗜ";
+        stateB.textContent = "ᕙ(  •̀ ᗜ •́  )ᕗ";
       }
     }
 
@@ -120,7 +120,7 @@
 
     async function triggerPulse(cmd, btn, labelEl) {
       btn.disabled = true;
-      labelEl.textContent = "༼;´༎ຶ ۝ ༎ຶ༽";
+      labelEl.textContent = "ᗜ⩊ᗜ";
       await sendCmd(cmd);
       setTimeout(() => {
         labelEl.textContent = "ᕙ(  •̀ ᗜ •́  )ᕗ";
@@ -165,10 +165,10 @@
           const matchA = msg.match(/A=([01])/);
           const matchB = msg.match(/B=([01])/);
           if (matchA && pulseA.disabled === false) {
-            stateA.textContent = matchA[1] === "1" ? "Pin 26 HIGH" : "Idle (75ms pulse)";
+            stateA.textContent = matchA[1] === "1" ? "ᗜ⩊ᗜ" : "ᕙ(  •̀ ᗜ •́  )ᕗ";
           }
           if (matchB && pulseB.disabled === false) {
-            stateB.textContent = matchB[1] === "1" ? "Pin 27 HIGH" : "Idle (75ms pulse)";
+            stateB.textContent = matchB[1] === "1" ? "ᗜ⩊ᗜ" : "ᕙ(  •̀ ᗜ •́  )ᕗ";
           }
         });
 
