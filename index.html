@@ -147,7 +147,7 @@
       try {
         statusEl.textContent = "掃描中......";
         device = await navigator.bluetooth.requestDevice({
-          filters: [{ name: "MI HOUSE" }],
+          filters: [{ name: "MI-HOUSE" }],
           optionalServices: [SERVICE_UUID]
         });
 
