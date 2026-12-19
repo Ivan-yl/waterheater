@@ -118,7 +118,10 @@
           filters: [{ name: "ESP32-BLE-GPIO" }],
           optionalServices: [SERVICE_UUID]
         });
-        device.addEventListener("gattserverdisconnected", () => setConnected(false));
+        device.addEventListener("gattserverdisconnected", () => {
+          setConnected(false);
+          device = null;
+        });
 
         const server = await device.gatt.connect();
         const service = await server.getPrimaryService(SERVICE_UUID);
