@@ -16,27 +16,20 @@
     .row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-top: 1px solid rgba(255,255,255,0.08); }
     .label { font-weight: 600; }
     .sub { font-size: 0.8rem; color: var(--muted); }
-    .switch { position: relative; width: 52px; height: 28px; }
-    .switch input { opacity: 0; width: 0; height: 0; }
-    .slider { position: absolute; inset: 0; background: var(--off); border-radius: 28px; transition: 0.2s; cursor: pointer; }
-    .slider:before { content: ""; position: absolute; height: 22px; width: 22px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
-    input:checked + .slider { background: var(--on); }
-    input:checked + .slider:before { transform: translateX(24px); }
-    input:disabled + .slider { opacity: 0.4; cursor: not-allowed; }
   </style>
 </head>
 <body>
   <div class="card">
     <h1>ESP32 BLE Control</h1>
     <div id="status" class="status">Disconnected</div>
-    <button id="connectBtn" class="btn">Connect to ESP32</button>
+    <button id="connectBtn" type="button" class="btn">Connect to ESP32</button>
 
     <div class="row">
       <div>
         <div class="label">GPIO 26</div>
         <div id="stateA" class="sub">Idle (75ms pulse)</div>
       </div>
-      <button id="pulseA" class="btn" style="width:auto;margin:0;padding:10px 16px;" disabled>Press</button>
+      <button id="pulseA" type="button" class="btn" style="width:auto;margin:0;padding:10px 16px;" disabled>Press</button>
     </div>
 
     <div class="row">
@@ -44,7 +37,7 @@
         <div class="label">GPIO 27</div>
         <div id="stateB" class="sub">Idle (75ms pulse)</div>
       </div>
-      <button id="pulseB" class="btn" style="width:auto;margin:0;padding:10px 16px;" disabled>Press</button>
+      <button id="pulseB" type="button" class="btn" style="width:auto;margin:0;padding:10px 16px;" disabled>Press</button>
     </div>
   </div>
 
@@ -53,25 +46,51 @@
     const TX_UUID      = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"; // Notify (ESP32 -> Phone)
     const RX_UUID      = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"; // Write (Phone -> ESP32)
 
-    let device, rxChar;
+    let device = null;
+    let rxChar = null;
+    let isConnected = false;
+
     const statusEl = document.getElementById("status");
     const connectBtn = document.getElementById("connectBtn");
-    const toggleA = document.getElementById("toggleA");
-    const toggleB = document.getElementById("toggleB");
     const stateA = document.getElementById("stateA");
     const stateB = document.getElementById("stateB");
+    const pulseA = document.getElementById("pulseA");
+    const pulseB = document.getElementById("pulseB");
     const enc = new TextEncoder();
     const dec = new TextDecoder();
 
-    const pulseA = document.getElementById("pulseA");
-    const pulseB = document.getElementById("pulseB");
-    
     function setConnected(connected) {
+      isConnected = connected;
       statusEl.textContent = connected ? "Connected to ESP32-BLE-GPIO" : "Disconnected";
       connectBtn.textContent = connected ? "Disconnect" : "Connect to ESP32";
       pulseA.disabled = !connected;
       pulseB.disabled = !connected;
-      if (!connected) rxChar = null;
+      if (!connected) {
+        rxChar = null;
+        stateA.textContent = "Idle (75ms pulse)";
+        stateB.textContent = "Idle (75ms pulse)";
+      }
+    }
+
+    const onDisconnectedHandler = () => {
+      device = null;
+      setConnected(false);
+    };
+
+    function cleanupConnection() {
+      const currentDevice = device;
+      device = null;
+      if (currentDevice) {
+        currentDevice.removeEventListener("gattserverdisconnected", onDisconnectedHandler);
+        try {
+          if (currentDevice.gatt && currentDevice.gatt.connected) {
+            currentDevice.gatt.disconnect();
+          }
+        } catch (err) {
+          console.warn("Disconnect warning:", err);
+        }
+      }
+      setConnected(false);
     }
 
     async function sendCmd(cmd) {
@@ -83,37 +102,21 @@
       }
     }
 
-    async function triggerPulse(cmd, btn, stateEl) {
+    async function triggerPulse(cmd, btn, labelEl) {
       btn.disabled = true;
-      stateEl.textContent = "Pulsing (75ms)...";
+      labelEl.textContent = "Pulsing (75ms)...";
       await sendCmd(cmd);
       setTimeout(() => {
-        stateEl.textContent = "Idle (75ms pulse)";
-        if (rxChar) btn.disabled = false;
+        labelEl.textContent = "Idle (75ms pulse)";
+        if (rxChar && isConnected) btn.disabled = false;
       }, 140);
-    }
-
-    function cleanupConnection() {
-      if (device && onDisconnectedHandler) {
-        device.removeEventListener("gattserverdisconnected", onDisconnectedHandler);
-      }
-      try {
-        if (device && device.gatt && device.gatt.connected) {
-          device.gatt.disconnect();
-        }
-      } catch (e) {
-        console.warn("Disconnect error:", e);
-      }
-      device = null;
-      rxChar = null;
-      setConnected(false);
     }
 
     pulseA.addEventListener("click", () => triggerPulse("PA", pulseA, stateA));
     pulseB.addEventListener("click", () => triggerPulse("PB", pulseB, stateB));
 
     connectBtn.addEventListener("click", async () => {
-      if (device || (statusEl.textContent && statusEl.textContent.startsWith("Connected"))) {
+      if (isConnected || device) {
         cleanupConnection();
         return;
       }
@@ -121,27 +124,16 @@
         statusEl.textContent = "Web Bluetooth not supported in this browser.";
         return;
       }
-      if (device) {
-        try {
-          if (device.gatt && device.gatt.connected) {
-            device.gatt.disconnect();
-          }
-        } catch (err) {
-          console.warn("Disconnect warning:", err);
-        }
-        setConnected(false);
-        return;
-      }
+
       try {
         statusEl.textContent = "Scanning...";
         device = await navigator.bluetooth.requestDevice({
           filters: [{ name: "ESP32-BLE-GPIO" }],
           optionalServices: [SERVICE_UUID]
         });
-        device.addEventListener("gattserverdisconnected", () => {
-          setConnected(false);
-          device = null;
-        });
+
+        device.removeEventListener("gattserverdisconnected", onDisconnectedHandler);
+        device.addEventListener("gattserverdisconnected", onDisconnectedHandler);
 
         const server = await device.gatt.connect();
         const service = await server.getPrimaryService(SERVICE_UUID);
@@ -153,30 +145,19 @@
           const msg = dec.decode(e.target.value); // e.g. "A=1,B=0"
           const matchA = msg.match(/A=([01])/);
           const matchB = msg.match(/B=([01])/);
-          if (matchA) {
-            toggleA.checked = matchA[1] === "1";
-            stateA.textContent = toggleA.checked ? "ON" : "OFF";
+          if (matchA && pulseA.disabled === false) {
+            stateA.textContent = matchA[1] === "1" ? "Pin 26 HIGH" : "Idle (75ms pulse)";
           }
-          if (matchB) {
-            toggleB.checked = matchB[1] === "1";
-            stateB.textContent = toggleB.checked ? "ON" : "OFF";
+          if (matchB && pulseB.disabled === false) {
+            stateB.textContent = matchB[1] === "1" ? "Pin 27 HIGH" : "Idle (75ms pulse)";
           }
         });
 
         setConnected(true);
       } catch (err) {
+        cleanupConnection();
         statusEl.textContent = err.name === "NotFoundError" ? "Canceled" : "Error: " + err.message;
       }
-    });
-
-    toggleA.addEventListener("change", () => {
-      stateA.textContent = toggleA.checked ? "ON" : "OFF";
-      sendCmd(toggleA.checked ? "A1" : "A0");
-    });
-
-    toggleB.addEventListener("change", () => {
-      stateB.textContent = toggleB.checked ? "ON" : "OFF";
-      sendCmd(toggleB.checked ? "B1" : "B0");
     });
   </script>
 </body>
