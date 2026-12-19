@@ -77,9 +77,26 @@
       setConnected(false);
     };
 
-    function cleanupConnection() {
+    async function cleanupConnection() {
       const currentDevice = device;
+      const currentRx = rxChar;
+
+      // Mark disconnected locally first so UI responds immediately
       device = null;
+      rxChar = null;
+      setConnected(false);
+
+      if (currentRx) {
+        try {
+          await Promise.race([
+            currentRx.writeValue(enc.encode("RST")),
+            new Promise((resolve) => setTimeout(resolve, 250))
+          ]);
+        } catch (err) {
+          console.warn("RST send warning:", err);
+        }
+      }
+
       if (currentDevice) {
         currentDevice.removeEventListener("gattserverdisconnected", onDisconnectedHandler);
         try {
@@ -90,7 +107,6 @@
           console.warn("Disconnect warning:", err);
         }
       }
-      setConnected(false);
     }
 
     async function sendCmd(cmd) {
@@ -117,7 +133,10 @@
 
     connectBtn.addEventListener("click", async () => {
       if (isConnected || device) {
-        cleanupConnection();
+        connectBtn.disabled = true;
+        statusEl.textContent = "Resetting & disconnecting...";
+        await cleanupConnection();
+        connectBtn.disabled = false;
         return;
       }
       if (!navigator.bluetooth) {
