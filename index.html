@@ -93,10 +93,30 @@
       }, 140);
     }
 
+    function cleanupConnection() {
+      if (device && onDisconnectedHandler) {
+        device.removeEventListener("gattserverdisconnected", onDisconnectedHandler);
+      }
+      try {
+        if (device && device.gatt && device.gatt.connected) {
+          device.gatt.disconnect();
+        }
+      } catch (e) {
+        console.warn("Disconnect error:", e);
+      }
+      device = null;
+      rxChar = null;
+      setConnected(false);
+    }
+
     pulseA.addEventListener("click", () => triggerPulse("PA", pulseA, stateA));
     pulseB.addEventListener("click", () => triggerPulse("PB", pulseB, stateB));
 
     connectBtn.addEventListener("click", async () => {
+      if (device || (statusEl.textContent && statusEl.textContent.startsWith("Connected"))) {
+        cleanupConnection();
+        return;
+      }
       if (!navigator.bluetooth) {
         statusEl.textContent = "Web Bluetooth not supported in this browser.";
         return;
