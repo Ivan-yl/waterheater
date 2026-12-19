@@ -34,23 +34,17 @@
     <div class="row">
       <div>
         <div class="label">GPIO 26</div>
-        <div id="stateA" class="sub">OFF</div>
+        <div id="stateA" class="sub">Idle (75ms pulse)</div>
       </div>
-      <label class="switch">
-        <input type="checkbox" id="toggleA" disabled />
-        <span class="slider"></span>
-      </label>
+      <button id="pulseA" class="btn" style="width:auto;margin:0;padding:10px 16px;" disabled>Press</button>
     </div>
 
     <div class="row">
       <div>
         <div class="label">GPIO 27</div>
-        <div id="stateB" class="sub">OFF</div>
+        <div id="stateB" class="sub">Idle (75ms pulse)</div>
       </div>
-      <label class="switch">
-        <input type="checkbox" id="toggleB" disabled />
-        <span class="slider"></span>
-      </label>
+      <button id="pulseB" class="btn" style="width:auto;margin:0;padding:10px 16px;" disabled>Press</button>
     </div>
   </div>
 
@@ -69,11 +63,15 @@
     const enc = new TextEncoder();
     const dec = new TextDecoder();
 
+    const pulseA = document.getElementById("pulseA");
+    const pulseB = document.getElementById("pulseB");
+    
     function setConnected(connected) {
       statusEl.textContent = connected ? "Connected to ESP32-BLE-GPIO" : "Disconnected";
       connectBtn.textContent = connected ? "Disconnect" : "Connect to ESP32";
-      toggleA.disabled = !connected;
-      toggleB.disabled = !connected;
+      pulseA.disabled = !connected;
+      pulseB.disabled = !connected;
+      if (!connected) rxChar = null;
     }
 
     async function sendCmd(cmd) {
@@ -85,13 +83,33 @@
       }
     }
 
+    async function triggerPulse(cmd, btn, stateEl) {
+      btn.disabled = true;
+      stateEl.textContent = "Pulsing (75ms)...";
+      await sendCmd(cmd);
+      setTimeout(() => {
+        stateEl.textContent = "Idle (75ms pulse)";
+        if (rxChar) btn.disabled = false;
+      }, 140);
+    }
+
+    pulseA.addEventListener("click", () => triggerPulse("PA", pulseA, stateA));
+    pulseB.addEventListener("click", () => triggerPulse("PB", pulseB, stateB));
+
     connectBtn.addEventListener("click", async () => {
       if (!navigator.bluetooth) {
         statusEl.textContent = "Web Bluetooth not supported in this browser.";
         return;
       }
-      if (device && device.gatt.connected) {
-        device.gatt.disconnect();
+      if (device) {
+        try {
+          if (device.gatt && device.gatt.connected) {
+            device.gatt.disconnect();
+          }
+        } catch (err) {
+          console.warn("Disconnect warning:", err);
+        }
+        setConnected(false);
         return;
       }
       try {
