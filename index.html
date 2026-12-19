@@ -120,10 +120,10 @@
 
     async function triggerPulse(cmd, btn, labelEl) {
       btn.disabled = true;
-      labelEl.textContent = "Pulsing (75ms)...";
+      labelEl.textContent = "༼;´༎ຶ ۝ ༎ຶ༽";
       await sendCmd(cmd);
       setTimeout(() => {
-        labelEl.textContent = "Idle (75ms pulse)";
+        labelEl.textContent = "ᕙ(  •̀ ᗜ •́  )ᕗ";
         if (rxChar && isConnected) btn.disabled = false;
       }, 140);
     }
@@ -134,18 +134,18 @@
     connectBtn.addEventListener("click", async () => {
       if (isConnected || device) {
         connectBtn.disabled = true;
-        statusEl.textContent = "Resetting & disconnecting...";
+        statusEl.textContent = "斷開鏈接中......";
         await cleanupConnection();
         connectBtn.disabled = false;
         return;
       }
       if (!navigator.bluetooth) {
-        statusEl.textContent = "Web Bluetooth not supported in this browser.";
+        statusEl.textContent = "這個瀏覽器不能用，用Chrome吧";
         return;
       }
 
       try {
-        statusEl.textContent = "Scanning...";
+        statusEl.textContent = "掃描中......";
         device = await navigator.bluetooth.requestDevice({
           filters: [{ name: "ESP32-BLE-GPIO" }],
           optionalServices: [SERVICE_UUID]
