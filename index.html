@@ -147,7 +147,7 @@
       try {
         statusEl.textContent = "掃描中......";
         device = await navigator.bluetooth.requestDevice({
-          filters: [{ name: "ESP32-BLE-GPIO" }],
+          filters: [{ name: "MI HOUSE 熱水器" }],
           optionalServices: [SERVICE_UUID]
         });
 
